@@ -1,0 +1,17 @@
+﻿#pragma kernel CSMain
+
+RWTexture2D<float4> Result;
+
+[numthreads(8, 8, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    int2 pixel = id.xy;
+
+    float2 uv = pixel / 8.0; // zakładamy 512x512
+
+    float r = uv.x;
+    float g = uv.y;
+    float b = 0;
+
+    Result[pixel] = float4(r, g, b, 1.0);
+}
