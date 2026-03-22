@@ -4,28 +4,74 @@ using UnityEngine;
 
 public class PerlinNoise : MonoBehaviour
 {
-    public int gridSize = 10;
-    public int textureSize = 10;
+    [Header("Settings")]
+    [SerializeField] private bool syncSizes = false;
+    [SerializeField] private bool filterModePoint = true;
+
+    [SerializeField] public int gridSize = 10;
+    [SerializeField] public int textureSize = 10;
+    private int prevGridSize;
+    private int prevTextureSize;
 
     Vector2[,] vectorGrid;
-    float[,] valueGrid;
+    //float[,] valueGrid;
 
     Texture2D texture;
     public Renderer targetRenderer;
 
     private void Start()
     {
-        vectorGrid = new Vector2[gridSize, gridSize];
-        valueGrid = new float[textureSize, textureSize];
+        GenerateNoise();
+    }
 
-        GenerateGradients();
+    private void OnValidate()
+    {
+        if (!Application.isPlaying && !gameObject.activeInHierarchy) return;
 
-        GenerateTexture();
+        if (gridSize != prevGridSize)
+        {
+            HandleSizeChange(gridSize);
+        }
+        else if (textureSize != prevTextureSize)
+        {
+            HandleSizeChange(textureSize);
+        }
+        else if (texture != null)
+        {
+            texture.filterMode = filterModePoint ? FilterMode.Point : FilterMode.Bilinear;
+        }
+
+        if (gridSize != prevGridSize)
+        {
+            GenerateNoise();
+        }
+        else if (textureSize != prevTextureSize)
+        {
+            GenerateTexture();
+        }
+
+        prevGridSize = gridSize;
+        prevTextureSize = textureSize;
+    }
+    void HandleSizeChange(int value)
+    {
+        if (gridSize < 1) gridSize = 1;
+        if (textureSize < 1) textureSize = 1;
+
+        if (syncSizes && value > 0)
+        {
+            gridSize = textureSize = value;
+        }
     }
 
     [ContextMenu("Generate Noise")]
     void GenerateNoise()
     {
+        if (targetRenderer == null) return;
+
+        vectorGrid = new Vector2[gridSize, gridSize];
+        //valueGrid = new float[textureSize, textureSize];
+
         GenerateGradients();
         GenerateTexture();
     }
@@ -51,11 +97,25 @@ public class PerlinNoise : MonoBehaviour
 
     void GenerateTexture()
     {
-        if (texture == null) { 
+        // Prepare texture
+        if (texture == null || texture.width != textureSize)
+        {
+            if (texture != null) DestroyImmediate(texture);
+
             texture = new Texture2D(textureSize, textureSize);
+
+            if (Application.isPlaying)
+                targetRenderer.material.mainTexture = texture;
+            else
+                targetRenderer.sharedMaterial.mainTexture = texture;
         }
 
-        float detJ = (float)gridSize / (float)textureSize;
+        texture.filterMode = filterModePoint ? FilterMode.Point : FilterMode.Bilinear;
+
+        // ################
+        // # Perlin Noise #
+        // ################
+        float detJ = (float)(gridSize - 1) / (float)textureSize;
         // calculate texture values
         for (int x = 0; x < textureSize; x++)
         {
@@ -96,15 +156,19 @@ public class PerlinNoise : MonoBehaviour
                      ty);
 
                 value = (value + 1) / 2.0f;
-                valueGrid[x, y] = value;
+                //valueGrid[x, y] = value;
 
                 Color c = new Color(value, value, value);
                 texture.SetPixel(x, y, c);
+
+                // display grid
+                //if (u == gx0 || v == gy0)
+                //{
+                //    texture.SetPixel(x, y, Color.red);
+                //}
             }
         }
 
-        texture.filterMode = FilterMode.Point;
-        targetRenderer.material.mainTexture = texture;
         texture.Apply();
     }
 }

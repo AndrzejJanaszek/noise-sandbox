@@ -23,10 +23,6 @@ public class RandomNoise : MonoBehaviour
         InitializeAndGenerate();
     }
 
-    private void Update()
-    {
-    }
-
     private void OnValidate()
     {
         if (!Application.isPlaying && !gameObject.activeInHierarchy) return;
